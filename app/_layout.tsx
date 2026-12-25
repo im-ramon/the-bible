@@ -1,50 +1,96 @@
-import { Inter_400Regular, Inter_700Bold } from "@expo-google-fonts/inter";
-import { DarkTheme, DefaultTheme, ThemeProvider } from "@react-navigation/native";
-import { useFonts } from "expo-font";
-import { SplashScreen, Stack } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { useEffect, useMemo } from "react";
-import { useColorScheme } from "react-native";
-import "react-native-reanimated";
-import { TamaguiProvider, Theme } from "tamagui";
-import { config } from "../tamagui.config";
+import { AppProvider, useAppContext } from '@/contexts/app.context';
+import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import * as NavigationBar from 'expo-navigation-bar';
+import { SplashScreen, Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useMemo } from 'react';
+import { Platform } from 'react-native';
+import { MD3DarkTheme, MD3LightTheme, PaperProvider } from 'react-native-paper';
+import 'react-native-reanimated';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import Toast from 'react-native-toast-message';
 
 export const unstable_settings = {
-    initialRouteName: "(tabs)",
+    anchor: '(tabs)',
 };
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
-    const colorScheme = useColorScheme();
-    const [loaded] = useFonts({
-        Inter: Inter_400Regular,
-        InterBold: Inter_700Bold,
-    });
+function RootNavigator() {
+    const { isDark, colors } = useAppContext();
 
     useEffect(() => {
-        if (loaded) {
-            SplashScreen.hideAsync();
+        SplashScreen.hideAsync();
+    }, []);
+
+    useEffect(() => {
+        if (Platform.OS === 'android') {
+            NavigationBar.setStyle(isDark ? 'light' : 'dark');
         }
-    }, [loaded]);
+    }, [isDark]);
 
-    const theme = useMemo(() => colorScheme === 'dark' ? DarkTheme : DefaultTheme, [colorScheme]);
+    const navigationTheme = useMemo(() => {
+        const base = isDark ? DarkTheme : DefaultTheme;
+        return {
+            ...base,
+            colors: {
+                ...base.colors,
+                primary: colors.PRIMARY,
+                background: colors.BACKGROUND,
+                card: colors.SURFACE,
+                text: colors.TEXT,
+                border: colors.BORDER,
+            },
+        };
+    }, [isDark, colors]);
 
-    if (!loaded) {
-        return null;
-    }
+    const paperTheme = useMemo(() => {
+        const base = isDark ? MD3DarkTheme : MD3LightTheme;
+        return {
+            ...base,
+            colors: {
+                ...base.colors,
+                primary: colors.PRIMARY,
+                secondary: colors.SECONDARY,
+                background: colors.BACKGROUND,
+                surface: colors.SURFACE,
+                onSurface: colors.TEXT,
+                onBackground: colors.TEXT,
+                outline: colors.BORDER,
+            },
+            roundness: 2,
+            fonts: {
+                ...base.fonts,
+                default: {
+                    ...base.fonts.default,
+                    fontSize: 14,
+                },
+            },
+        };
+    }, [isDark, colors]);
 
     return (
-        <TamaguiProvider config={config} defaultTheme={colorScheme!}>
-            <ThemeProvider value={theme}>
-                <Theme name={colorScheme === 'dark' ? 'dark' : 'light'}>
-                    <Stack>
-                        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                    </Stack>
-                    <StatusBar style="auto" />
-                </Theme>
-            </ThemeProvider>
-        </TamaguiProvider>
+        <ThemeProvider value={navigationTheme}>
+            <PaperProvider theme={paperTheme}>
+                <SafeAreaProvider>
+                    <SafeAreaView style={{ flex: 1, backgroundColor: colors.BACKGROUND }}>
+                        <Stack screenOptions={{ contentStyle: { backgroundColor: colors.BACKGROUND } }}>
+                            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                        </Stack>
+                    </SafeAreaView>
+                </SafeAreaProvider>
+            </PaperProvider>
+            <Toast topOffset={60} />
+            <StatusBar style={isDark ? 'light' : 'dark'} />
+        </ThemeProvider>
+    );
+}
+
+export default function RootLayout() {
+    return (
+        <AppProvider>
+            <RootNavigator />
+        </AppProvider>
     );
 }

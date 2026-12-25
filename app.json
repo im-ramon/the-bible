@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "the-bible",
+    "name": "Bíblia",
     "slug": "the-bible",
-    "version": "1.0.0",
+    "version": "0.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "thebible",
@@ -19,7 +19,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.anonymous.thebible"
     },
     "web": {
       "output": "static",
@@ -39,8 +40,8 @@
           }
         }
       ],
-      "expo-sqlite",
-      "expo-asset"
+      "expo-asset",
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,

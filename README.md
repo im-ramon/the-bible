@@ -8,7 +8,11 @@ Aplicativo pessoal da Bíblia Sagrada em português (**Almeida Corrigida e Fiel 
 - **Grade de capítulos** (5 colunas) para navegação rápida dentro de cada livro (1.189 capítulos no total).
 - **Leitura de versículos** em fluxo contínuo por capítulo (31.102 versículos em `ACF.sqlite`).
 - **Busca textual** por substring na Bíblia inteira via consulta SQL `LIKE`.
-- **Suporte a tema claro/escuro** configurado via Tamagui + React Navigation (ainda não aplicado visualmente a todas as telas).
+- **Tema claro e escuro** global com persistência local (`AsyncStorage`) e aplicação imediata em todas as telas.
+- **Personalização de fontes** (tamanho de `10` a `34` e família: Padrão, Serifada e Monoespaçada) com **prévia dinâmica** em Configurações e sincronização em tempo real com o menu rápido da leitura.
+- **Quebra de linha** por versículo configurável tanto nas Configurações quanto na leitura, com persistência e sincronização global.
+- **Múltiplas traduções bíblicas offline** em SQLite (`ACF`, `AS21` e `NTLH`) com troca imediata preservando livro, capítulo e versículo atuais.
+- **Favoritos**, **última leitura** ("Continuar lendo"), **versículo do dia** e **busca textual** parametrizada com limite.
 
 > [!NOTE]
 > Este aplicativo encontra-se em estágio inicial/funcional. Favoritos, anotações, histórico de leitura, troca de tradução e compartilhamento **ainda não estão implementados**.
@@ -147,6 +151,7 @@ O código da aplicação **não utiliza** arquivos `.env` ou chaves de API. As �
 - [`docs/services.md`](./docs/services.md) — Camada de dados (`services/db.ts`)
 - [`docs/data-model.md`](./docs/data-model.md) — Schema SQLite `ACF.sqlite`, metadados e tipagens
 - [`docs/development.md`](./docs/development.md) — Setup, comandos e configurações de plataforma
+- [`docs/preferences.md`](./docs/preferences.md) — Preferências globais (tema, fontes, quebra de linha e traduções)
 - [`docs/technical-debt.md`](./docs/technical-debt.md) — Diagnóstico técnico e débitos priorizados
 
 ## Limitações Conhecidas

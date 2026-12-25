@@ -14,28 +14,33 @@ Este arquivo orienta agentes de inteligência artificial que trabalhem no reposi
 - **Expo SDK `~54.0.7`** (New Architecture habilitada, `typedRoutes: true`, `reactCompiler: true`)
 - **React Native `0.81.4`** + **React `19.1.0`**
 - **TypeScript `~5.9.2`** (`strict: true`, alias `@/*` -> `./*`)
-- **Navegação híbrida**: `expo-router ~6.0.4` (root stack e abas) + `@react-navigation/native-stack ^7.3.26` (stack da aba Bíblia)
-- **Persistência/Dados**: `expo-sqlite ~16.0.8`, `expo-file-system ~19.0.14` (atualmente via `expo-file-system/legacy`), `expo-asset ~12.0.8`
-- **Estilização/Tema**: `tamagui ^1.132.24` (`@tamagui/config/v4` + `@tamagui/theme-builder` em `constants/themes.ts`)
-- **Fontes**: `@expo-google-fonts/inter` (`Inter`, `InterBold`)
+- **Navegação**: `expo-router ~6.0.6` (root stack e abas) + `@react-navigation/native-stack ^7.3.26` (stack da aba Bíblia em `app/(tabs)/bible/_layout.tsx`)
+- **Persistência/Dados**: `expo-sqlite` (bancos `ACF.sqlite`, `AS21.sqlite`, `NTLH.sqlite`), `expo-file-system/legacy`, `expo-asset` e `@react-native-async-storage/async-storage` (preferências globais, favoritos e última leitura)
+- **Estilização/Tema**: `react-native-paper` + tokens centralizados em `styles/styles.ts` (`LIGHT_COLORS` / `DARK_COLORS`) via `contexts/app.context.tsx`
+- **Ícones**: `lucide-react-native`
+- **Testes**: `node --experimental-strip-types --test __tests__/*.test.ts` (`npm test`)
 - **Lint**: `eslint-config-expo/flat` (`eslint.config.js`)
 
 ## Estrutura de Arquivos Importantes
 
 ```text
-app/_layout.tsx              # Fontes, SplashScreen, TamaguiProvider e ThemeProvider
-app/(tabs)/_layout.tsx       # Abas inferiores ('Bíblia' e 'Busca')
-app/(tabs)/index.tsx         # BibleStack (Books, Chapters, Verses)
-app/(tabs)/explore.tsx       # Renderiza SearchScreen
-app/screens/*.tsx            # BooksScreen, ChaptersScreen, VersesScreen, SearchScreen
-services/db.ts               # Única camada de acesso ao SQLite (ACF.sqlite)
-types/types.ts               # Interfaces: Book, Chapter, Verse, SearchResult
-constants/themes.ts          # Temas claro/escuro e subtemas Tamagui
-tamagui.config.ts            # Instância do config Tamagui
-metro.config.js              # Inclui extensão 'sqlite' em assetExts
-@types/declarations.d.ts     # Declaração de módulo "*.sqlite"
-assets/sqlite/ACF.sqlite     # Banco bíblico somente leitura
-docs/                        # Documentação técnica detalhada
+app/_layout.tsx                  # AppProvider, ThemeProvider, PaperProvider, StatusBar, NavigationBar
+app/(tabs)/_layout.tsx           # Abas: configuration, bible, index, explore, bookmarks
+app/(tabs)/configuration.tsx     # Configurações globais (tema, fonte, quebra de linha, tradução)
+app/(tabs)/bible/*.tsx           # Stack da Bíblia (books, chapters, verses, search)
+app/(tabs)/bookmarks.tsx         # Versículos favoritos
+components/tab_header.tsx        # Cabeçalho das abas e popover rápido de leitura sincronizado
+components/bible_pages_header.tsx# Cabeçalho interno do stack bíblico
+components/dialog_save_favorites.tsx # Modal de compartilhar/salvar favorito
+constants/preferences.ts         # Chaves, defaults, validadores e registro de traduções
+contexts/app.context.tsx         # Estado global de preferências (fonte, quebra, tema, tradução)
+hooks/usePersistedState.ts       # Persistência em AsyncStorage
+services/db.ts                   # Singleton por tradução para ACF, AS21 e NTLH (.sqlite)
+styles/styles.ts                 # Paletas LIGHT_COLORS / DARK_COLORS e getThemeColors()
+utils/local_storage.ts           # Favoritos e última leitura
+assets/sqlite/*.sqlite           # Bancos bíblicos somente leitura (ACF, AS21, NTLH)
+__tests__/preferences.test.ts    # Testes unitários das preferências e registro de traduções
+docs/                            # Documentação técnica detalhada
 ```
 
 ## Comandos Importantes
