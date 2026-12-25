@@ -80,3 +80,18 @@ Este documento registra os gargalos encontrados na auditoria completa do aplicat
 1. **FTS5 (Full-Text Search) para busca textual**: a busca por substring `LIKE '%termo%'` ainda realiza varredura em `verse.text` (~7–12 ms em desktop). Caso futuramente se deseje busca insensível a acentos e sub-milissegundo, criar uma tabela virtual `FTS5` com `unicode61 remove_diacritics 2` na primeira abertura (ou em build-time).
 2. **Remoção de dependências/arquivos legados**: `assets/db/ACF.ts` (4,73 MB) e os pacotes `jsonpath` / `@types/jsonpath` não são mais referenciados em tempo de execução e podem ser removidos quando autorizado pelo usuário.
 3. **Medição em dispositivo real**: usar React DevTools Profiler e Flipper/Perf Monitor em build de produção (`release`) para validar FPS, tempo de inicialização fria (TTI) e uso de memória do Hermes.
+
+---
+
+## Correção Crítica — Regressão `ExponentFileSystem.downloadAsync` com URI `file://`
+
+### Causa Raiz
+Em [`services/db.ts`](../services/db.ts), após `await asset.downloadAsync()`, a propriedade `asset.localUri` contém uma URI **local** (`file://...`). O código anterior passava `asset.localUri ?? asset.uri` diretamente para `FileSystem.downloadAsync(sourceUri, dbPath)`. No Android, `ExponentFileSystem.downloadAsync` aceita apenas esquemas `http://` ou `https://` e rejeita `file://` com `java.lang.IllegalArgumentException: Expected URL scheme 'http' or 'https' but was 'file'`.
+
+### Solução Implementada
+- Criado o helper puro [`utils/dbUri.ts`](../utils/dbUri.ts) (`getAssetTransferPlan`) para distinguir explicitamente:
+  - URIs locais (`file://`, `content://`, `asset://`) → `FileSystem.copyAsync({ from: sourceUri, to: dbPath })`
+  - URIs remotas (`http://`, `https://`) → `FileSystem.downloadAsync(sourceUri, dbPath)`
+- Adicionada validação de `FileSystem.documentDirectory`, detecção de arquivo SQLite vazio/parcial (`size === 0`) e limpeza automática em caso de falha na cópia/download para permitir nova tentativa em segurança.
+- Todas as otimizações de índices SQLite, cache LRU, debounce e paginação de busca foram preservadas.
+- Adicionados testes unitários em [`__tests__/dbUri.test.ts`](../__tests__/dbUri.test.ts).

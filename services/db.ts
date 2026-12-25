@@ -5,6 +5,7 @@ import {
     TranslationId,
 } from '@/constants/preferences';
 import { Book, Chapter, SearchResult, Verse } from '@/types/types';
+import { getAssetTransferPlan } from '@/utils/dbUri';
 import { LruCache } from '@/utils/lruCache';
 import { Asset } from 'expo-asset';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -73,6 +74,10 @@ export async function openDatabase(translation?: TranslationId): Promise<SQLite.
 
     const promise = (async () => {
         const info = getTranslationInfo(translationId);
+        if (!FileSystem.documentDirectory) {
+            throw new Error('Diretório de documentos indisponível para abrir o banco SQLite.');
+        }
+
         const sqliteDir = `${FileSystem.documentDirectory}SQLite`;
         const dbPath = `${sqliteDir}/${info.dbFileName}`;
 
@@ -82,13 +87,30 @@ export async function openDatabase(translation?: TranslationId): Promise<SQLite.
         }
 
         const fileInfo = await FileSystem.getInfoAsync(dbPath);
-        if (!fileInfo.exists) {
+        const hasValidDbFile =
+            fileInfo.exists && (fileInfo.size === undefined || fileInfo.size > 0);
+
+        if (!hasValidDbFile) {
+            if (fileInfo.exists) {
+                await FileSystem.deleteAsync(dbPath, { idempotent: true });
+            }
+
             const asset = Asset.fromModule(TRANSLATION_ASSETS[translationId]);
             if (!asset.localUri) {
                 await asset.downloadAsync();
             }
-            const sourceUri = asset.localUri ?? asset.uri;
-            await FileSystem.downloadAsync(sourceUri, dbPath);
+
+            const { method, sourceUri } = getAssetTransferPlan(asset.localUri, asset.uri);
+            try {
+                if (method === 'copy') {
+                    await FileSystem.copyAsync({ from: sourceUri, to: dbPath });
+                } else {
+                    await FileSystem.downloadAsync(sourceUri, dbPath);
+                }
+            } catch (error) {
+                await FileSystem.deleteAsync(dbPath, { idempotent: true }).catch(() => {});
+                throw error;
+            }
         }
 
         const db = await SQLite.openDatabaseAsync(info.dbFileName);
