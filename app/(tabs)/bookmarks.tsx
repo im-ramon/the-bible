@@ -146,6 +146,7 @@ export default function Bookmarks() {
                     bookId: parseInt(String(verse.book_id), 10),
                     chapter: parseInt(String(verse.chapter), 10),
                     highlightedVerse: parseInt(String(verse.verse), 10),
+                    scrollRequestId: String(Date.now()),
                 },
             });
         },

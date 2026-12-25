@@ -161,6 +161,7 @@ export default function SearchScreen() {
                     chapter: item.chapter,
                     bookName: item.book_name,
                     highlightedVerse: item.verse,
+                    scrollRequestId: String(Date.now()),
                 },
             });
         },

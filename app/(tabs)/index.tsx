@@ -132,6 +132,7 @@ export default function Index() {
                                 chapter: selectedDailyVerse.chapter,
                                 bookName: selectedDailyVerse.book,
                                 highlightedVerse: selectedDailyVerse.verse,
+                                scrollRequestId: String(Date.now()),
                             },
                         });
                     }}
