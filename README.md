@@ -152,6 +152,7 @@ O código da aplicação **não utiliza** arquivos `.env` ou chaves de API. As �
 - [`docs/data-model.md`](./docs/data-model.md) — Schema SQLite `ACF.sqlite`, metadados e tipagens
 - [`docs/development.md`](./docs/development.md) — Setup, comandos e configurações de plataforma
 - [`docs/preferences.md`](./docs/preferences.md) — Preferências globais (tema, fontes, quebra de linha e traduções)
+- [`docs/performance.md`](./docs/performance.md) — Auditoria, métricas SQLite e otimizações de performance
 - [`docs/technical-debt.md`](./docs/technical-debt.md) — Diagnóstico técnico e débitos priorizados
 
 ## Limitações Conhecidas

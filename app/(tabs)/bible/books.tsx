@@ -3,18 +3,16 @@ import { getBooks } from '@/services/db';
 import { Book } from '@/types/types';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollText, TableOfContents } from 'lucide-react-native';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { SectionList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 export default function BooksScreen() {
     const params = useLocalSearchParams();
-    const sectionListRef = useRef<SectionList>(null);
+    const sectionListRef = useRef<SectionList<Book, { title: string; data: Book[] }>>(null);
     const { colors, translation } = useAppContext();
 
     const [sections, setSections] = useState<{ title: string; data: Book[] }[]>([]);
     const router = useRouter();
-
-    const ITEM_HEIGHT = 54.7;
 
     useEffect(() => {
         let isMounted = true;
@@ -48,63 +46,78 @@ export default function BooksScreen() {
         }
     }, [sections, params.title]);
 
-    const handlePressBook = (book: Book) => {
-        router.navigate({
-            pathname: '/(tabs)/bible/chapters',
-            params: {
-                bookId: book.id,
-                bookName: book.name,
-            },
-        });
-    };
+    const handlePressBook = useCallback(
+        (book: Book) => {
+            router.navigate({
+                pathname: '/(tabs)/bible/chapters',
+                params: {
+                    bookId: book.id,
+                    bookName: book.name,
+                },
+            });
+        },
+        [router]
+    );
 
-    const getChaptersCount = (book: Book): number => {
-        return book.chaptersCount ?? book.chapters?.length ?? 0;
-    };
+    const keyExtractor = useCallback((item: Book) => item.id.toString(), []);
+
+    const renderItem = useCallback(
+        ({ item }: { item: Book }) => (
+            <TouchableOpacity
+                onPress={() => handlePressBook(item)}
+                style={[
+                    styles.item,
+                    {
+                        borderBottomColor: colors.DIVIDER,
+                        backgroundColor: colors.BACKGROUND,
+                    },
+                ]}
+            >
+                <Text style={[styles.itemText, { color: colors.TEXT }]}>{item.name}</Text>
+                <View style={styles.chapterMeta}>
+                    <Text style={{ color: colors.TEXT_MUTED }}>
+                        {item.chaptersCount ?? item.chapters?.length ?? 0}
+                    </Text>
+                    <TableOfContents size={16} color={colors.TEXT_MUTED} />
+                </View>
+            </TouchableOpacity>
+        ),
+        [colors.BACKGROUND, colors.DIVIDER, colors.TEXT, colors.TEXT_MUTED, handlePressBook]
+    );
+
+    const renderSectionHeader = useCallback(
+        ({ section: { title } }: { section: { title: string } }) => (
+            <View
+                style={[
+                    styles.sectionHeader,
+                    {
+                        backgroundColor: colors.SURFACE_MUTED,
+                        paddingTop: title === 'Novo Testamento' ? 28 : 10,
+                    },
+                ]}
+            >
+                <ScrollText size={22} color={colors.PRIMARY} />
+                <Text style={[styles.header, { color: colors.TEXT }]}>{title}</Text>
+            </View>
+        ),
+        [colors.PRIMARY, colors.SURFACE_MUTED, colors.TEXT]
+    );
 
     return (
         <View style={[styles.container, { backgroundColor: colors.BACKGROUND }]}>
             <SectionList
                 ref={sectionListRef}
                 sections={sections}
-                keyExtractor={(item) => item.id.toString()}
-                getItemLayout={(_, index) => ({
-                    length: ITEM_HEIGHT,
-                    offset: ITEM_HEIGHT * index,
-                    index,
-                })}
-                renderItem={({ item }) => (
-                    <TouchableOpacity
-                        onPress={() => handlePressBook(item)}
-                        style={[
-                            styles.item,
-                            {
-                                borderBottomColor: colors.DIVIDER,
-                                backgroundColor: colors.BACKGROUND,
-                            },
-                        ]}
-                    >
-                        <Text style={[styles.itemText, { color: colors.TEXT }]}>{item.name}</Text>
-                        <View style={styles.chapterMeta}>
-                            <Text style={{ color: colors.TEXT_MUTED }}>{getChaptersCount(item)}</Text>
-                            <TableOfContents size={16} color={colors.TEXT_MUTED} />
-                        </View>
-                    </TouchableOpacity>
-                )}
-                renderSectionHeader={({ section: { title } }) => (
-                    <View
-                        style={[
-                            styles.sectionHeader,
-                            {
-                                backgroundColor: colors.SURFACE_MUTED,
-                                paddingTop: title === 'Novo Testamento' ? 28 : 10,
-                            },
-                        ]}
-                    >
-                        <ScrollText size={22} color={colors.PRIMARY} />
-                        <Text style={[styles.header, { color: colors.TEXT }]}>{title}</Text>
-                    </View>
-                )}
+                keyExtractor={keyExtractor}
+                renderItem={renderItem}
+                renderSectionHeader={renderSectionHeader}
+                initialNumToRender={20}
+                maxToRenderPerBatch={20}
+                windowSize={7}
+                removeClippedSubviews
+                onScrollToIndexFailed={() => {
+                    // Safely ignore when list items are still measuring.
+                }}
             />
         </View>
     );
