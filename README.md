@@ -1,50 +1,159 @@
-# Welcome to your Expo app 👋
+# the-bible
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicativo pessoal da Bíblia Sagrada em português (**Almeida Corrigida e Fiel — 1994, SBTB**), desenvolvido com **React Native**, **Expo** e **TypeScript**, com funcionamento **offline** baseado em banco de dados SQLite embarcado.
 
-## Get started
+## Funcionalidades Atuais
 
-1. Install dependencies
+- **Listagem de livros** dividida entre **Antigo Testamento** (39 livros) e **Novo Testamento** (27 livros).
+- **Grade de capítulos** (5 colunas) para navegação rápida dentro de cada livro (1.189 capítulos no total).
+- **Leitura de versículos** em fluxo contínuo por capítulo (31.102 versículos em `ACF.sqlite`).
+- **Busca textual** por substring na Bíblia inteira via consulta SQL `LIKE`.
+- **Suporte a tema claro/escuro** configurado via Tamagui + React Navigation (ainda não aplicado visualmente a todas as telas).
 
-   ```bash
-   npm install
-   ```
+> [!NOTE]
+> Este aplicativo encontra-se em estágio inicial/funcional. Favoritos, anotações, histórico de leitura, troca de tradução e compartilhamento **ainda não estão implementados**.
 
-2. Start the app
+## Tecnologias Utilizadas
 
-   ```bash
-   npx expo start
-   ```
+| Tecnologia | Versão (`package.json`) | Papel no projeto |
+| --- | --- | --- |
+| React Native | `0.81.4` | Framework mobile multiplataforma |
+| Expo SDK | `~54.0.7` | Runtime, toolchain, build e APIs nativas |
+| React | `19.1.0` | Biblioteca de interface |
+| TypeScript | `~5.9.2` | Tipagem estática (`strict: true`) |
+| Expo Router | `~6.0.4` | Roteamento raiz e navegação por abas |
+| React Navigation Native Stack | `^7.3.26` | Stack de telas da aba Bíblia |
+| `expo-sqlite` | `~16.0.8` | Leitura do banco bíblico local |
+| `expo-file-system` / `expo-asset` | `~19.0.14` / `~12.0.8` | Cópia do arquivo `ACF.sqlite` para armazenamento local |
+| Tamagui | `^1.132.24` | Sistema de temas e componentes UI (adoção parcial) |
+| `@expo-google-fonts/inter` | `^0.4.2` | Tipografia `Inter` |
+| ESLint (`eslint-config-expo`) | `^9.25.0` / `~10.0.0` | Análise estática de código |
 
-In the output, you'll find options to open the app in a
+## Arquitetura
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+O aplicativo combina **Expo Router** (layout raiz e abas inferiores) com **React Navigation Native Stack** (navegação entre livros, capítulos e versículos). Os dados são lidos diretamente do arquivo `assets/sqlite/ACF.sqlite`, empacotado via Metro e copiado para `FileSystem.documentDirectory/SQLite/ACF.sqlite` na primeira execução.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```mermaid
+flowchart TD
+    Root["app/_layout.tsx<br/>Fontes, SplashScreen, Temas"] --> Tabs["app/(tabs)/_layout.tsx<br/>Abas: Bíblia e Busca"]
+    Tabs --> BibleStack["app/(tabs)/index.tsx<br/>Native Stack"]
+    Tabs --> Explore["app/(tabs)/explore.tsx<br/>SearchScreen"]
+    BibleStack --> Books["BooksScreen"]
+    BibleStack --> Chapters["ChaptersScreen"]
+    BibleStack --> Verses["VersesScreen"]
+    Books --> DB["services/db.ts"]
+    Chapters --> DB
+    Verses --> DB
+    Explore --> DB
+    DB --> SQLite["assets/sqlite/ACF.sqlite"]
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Para detalhes completos, consulte [`docs/architecture.md`](./docs/architecture.md).
 
-## Learn more
+## Estrutura de Diretórios
 
-To learn more about developing your project with Expo, look at the following resources:
+```text
+the-bible/
+├── @types/
+│   └── declarations.d.ts        # Declaração de módulo para imports *.sqlite
+├── app/
+│   ├── _layout.tsx              # Layout raiz (fontes, TamaguiProvider, ThemeProvider)
+│   ├── (tabs)/
+│   │   ├── _layout.tsx          # Abas inferiores (Bíblia / Busca)
+│   │   ├── index.tsx            # BibleStack (Books -> Chapters -> Verses)
+│   │   └── explore.tsx          # Wrapper da aba de busca (SearchScreen)
+│   └── screens/
+│       ├── BooksScreen.tsx      # Listagem de livros (AT / NT)
+│       ├── ChaptersScreen.tsx   # Grade de capítulos (5 colunas)
+│       ├── VersesScreen.tsx     # Leitura de versículos
+│       └── SearchScreen.tsx     # Busca textual na Bíblia
+├── assets/
+│   ├── images/                  # Ícones, splash screen e resíduos do template Expo
+│   └── sqlite/
+│       └── ACF.sqlite           # Banco SQLite ACF 1994 (~4,37 MB)
+├── constants/
+│   └── themes.ts                # Paletas claro/escuro e subtemas Tamagui
+├── docs/                        # Documentação técnica do projeto
+├── scripts/
+│   └── reset-project.js         # Script residual do template Expo (não executar)
+├── services/
+│   └── db.ts                    # Provisionamento e consultas ao SQLite
+├── types/
+│   └── types.ts                 # Interfaces TypeScript (Book, Chapter, Verse, SearchResult)
+├── app.json                     # Configuração Expo (New Arch, plugins, experimentos)
+├── babel.config.js              # Babel + @tamagui/babel-plugin + Reanimated
+├── eslint.config.js             # Configuração flat do ESLint
+├── metro.config.js              # Suporte a assets .sqlite no Metro
+├── tamagui.config.ts            # Configuração principal do Tamagui
+└── tsconfig.json                # Configuração TypeScript (strict + alias @/*)
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Pré-requisitos
 
-## Join the community
+- **Node.js** (testado em `v24.12.0`) e **npm** (`11.21.1`)
+- **Expo Go** no celular **ou** emulador Android (Android Studio) / simulador iOS (Xcode, apenas macOS)
 
-Join our community of developers creating universal apps.
+## Instalação
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```bash
+npm install
+```
+
+## Comandos para Desenvolvimento
+
+```bash
+# Inicia o servidor de desenvolvimento Expo
+npm start
+
+# Executa no Android (emulador ou dispositivo via USB)
+npm run android
+
+# Executa no iOS (apenas macOS)
+npm run ios
+
+# Executa na Web (compatibilidade de SQLite/FileSystem na web não validada)
+npm run web
+
+# Executa o linter (ESLint)
+npm run lint
+
+# Verifica tipagens TypeScript
+npx tsc --noEmit
+```
+
+> [!WARNING]
+> **Não execute `npm run reset-project`**. Trata-se de um script residual do template `create-expo-app` que move ou remove as pastas `app/`, `constants/` e `scripts/`.
+
+## Builds (Android e iOS)
+
+O projeto utiliza o fluxo gerenciado do Expo (CNG / Prebuild), sem pastas nativas `android/` e `ios/` versionadas. Atualmente **não há** arquivo `eas.json` nem `android.package` / `ios.bundleIdentifier` configurados em `app.json`.
+
+Para gerar builds futuramente, configure os identificadores nativos em `app.json` e utilize o **EAS Build** (`npx eas-cli build:configure`) ou gere os projetos nativos localmente (`npx expo prebuild`).
+
+## Variáveis de Ambiente
+
+O código da aplicação **não utiliza** arquivos `.env` ou chaves de API. As únicas referências a `process.env` no repositório são:
+
+- `TAMAGUI_TARGET = "native"` (definido em [`babel.config.js`](./babel.config.js))
+- `TAMAGUI_ENVIRONMENT` e `NODE_ENV` (trecho padrão gerado em [`constants/themes.ts`](./constants/themes.ts))
+
+## Documentação Técnica
+
+- [`AGENTS.md`](./AGENTS.md) — Diretrizes e contexto rápido para agentes de IA
+- [`docs/architecture.md`](./docs/architecture.md) — Arquitetura, camadas e fluxo de dados
+- [`docs/features.md`](./docs/features.md) — Funcionalidades existentes e fluxos de usuário
+- [`docs/navigation.md`](./docs/navigation.md) — Navegação híbrida (Expo Router + Native Stack)
+- [`docs/components.md`](./docs/components.md) — Telas, sistema de temas Tamagui, fontes e assets
+- [`docs/services.md`](./docs/services.md) — Camada de dados (`services/db.ts`)
+- [`docs/data-model.md`](./docs/data-model.md) — Schema SQLite `ACF.sqlite`, metadados e tipagens
+- [`docs/development.md`](./docs/development.md) — Setup, comandos e configurações de plataforma
+- [`docs/technical-debt.md`](./docs/technical-debt.md) — Diagnóstico técnico e débitos priorizados
+
+## Limitações Conhecidas
+
+- A navegação de um resultado em `SearchScreen` para `Verses` está fora do escopo do `BibleStack` (ver [`docs/navigation.md`](./docs/navigation.md)).
+- `npx tsc --noEmit` possui **8 erros preexistentes** ligados à falta de tipagem do `NativeStack` em `app/(tabs)/index.tsx`, `BooksScreen.tsx` e `ChaptersScreen.tsx`.
+- `VersesScreen.tsx` contém botões placeholder `"Lorem ipsum"` e usa `alert()` ao tocar em um versículo.
+- As telas usam cores fixas claras via `StyleSheet`, ainda sem respeitar o tema escuro do Tamagui.
+- Não há testes automatizados nem `eas.json` configurados.
+- `assets/sqlite/ACF.sqlite` não possui índices nem a busca utiliza `LIMIT`.
