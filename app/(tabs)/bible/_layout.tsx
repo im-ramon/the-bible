@@ -3,6 +3,7 @@ import { useAppContext } from '@/contexts/app.context';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import BooksScreen from './books';
 import ChaptersScreen from './chapters';
+import SelectVerseScreen from './select-verse';
 import VersesScreen from './verses';
 
 const Stack = createNativeStackNavigator();
@@ -29,6 +30,13 @@ export default function BibleStack() {
                 component={ChaptersScreen}
                 options={({ route }: { route: { params?: { bookName?: string } } }) => ({
                     title: route.params?.bookName || 'Chapters',
+                })}
+            />
+            <Stack.Screen
+                name="select-verse"
+                component={SelectVerseScreen}
+                options={({ route }: { route: { params?: { bookName?: string; chapter?: number } } }) => ({
+                    title: `${route.params?.bookName ?? ''} ${route.params?.chapter ?? ''}`.trim(),
                 })}
             />
             <Stack.Screen

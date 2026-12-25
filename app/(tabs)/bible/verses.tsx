@@ -4,6 +4,7 @@ import DialogSaveFavorites from '@/components/dialog_save_favorites';
 import { useAppContext } from '@/contexts/app.context';
 import { getChapterCount, getVerses, prefetchChapter } from '@/services/db';
 import { Verse } from '@/types/types';
+import { navigateToBibleReference } from '@/utils/bibleNavigation';
 import { saveLastReadedVerse } from '@/utils/local_storage';
 import {
     buildVerseRanges,
@@ -333,13 +334,10 @@ export default function VersesScreen() {
             if (newChapter < 1 || (numberOfChapters > 0 && newChapter > numberOfChapters)) return;
 
             blink();
-            router.navigate({
-                pathname: '/(tabs)/bible/verses',
-                params: {
-                    bookId: currentBookId,
-                    chapter: newChapter,
-                    bookName,
-                },
+            navigateToBibleReference(router, {
+                bookId: currentBookId,
+                chapter: newChapter,
+                bookName,
             });
         },
         [blink, bookName, currentBookId, currentChapter, numberOfChapters, router]

@@ -1,6 +1,7 @@
 import { useAppContext } from '@/contexts/app.context';
 import { THEME } from '@/styles/styles';
 import { Verse } from '@/types/types';
+import { navigateToBibleReference } from '@/utils/bibleNavigation';
 import { getFavoriteVerses } from '@/utils/local_storage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
@@ -139,15 +140,11 @@ export default function Bookmarks() {
 
     const handleNavigate = useCallback(
         (verse: FavoriteVerse) => {
-            router.navigate({
-                pathname: '/(tabs)/bible/verses',
-                params: {
-                    bookName: verse.bookName,
-                    bookId: parseInt(String(verse.book_id), 10),
-                    chapter: parseInt(String(verse.chapter), 10),
-                    highlightedVerse: parseInt(String(verse.verse), 10),
-                    scrollRequestId: String(Date.now()),
-                },
+            navigateToBibleReference(router, {
+                bookName: verse.bookName,
+                bookId: parseInt(String(verse.book_id), 10),
+                chapter: parseInt(String(verse.chapter), 10),
+                verse: parseInt(String(verse.verse), 10),
             });
         },
         [router]

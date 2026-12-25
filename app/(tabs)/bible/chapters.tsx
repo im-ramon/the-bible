@@ -35,7 +35,7 @@ export default function ChaptersScreen() {
 
     const handlePressChapter = (chapter: number) => {
         router.navigate({
-            pathname: '/(tabs)/bible/verses',
+            pathname: '/(tabs)/bible/select-verse',
             params: {
                 bookId,
                 chapter,

@@ -2,6 +2,7 @@ import { daylyVerse, queryVerse } from '@/assets/db/daylyVerse';
 import { useAppContext } from '@/contexts/app.context';
 import { getVerseText } from '@/services/db';
 import { THEME } from '@/styles/styles';
+import { navigateToBibleReference } from '@/utils/bibleNavigation';
 import { getLastReadedVerse } from '@/utils/local_storage';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -125,15 +126,11 @@ export default function Index() {
                 <TouchableOpacity
                     style={styles.daylyVerse}
                     onPress={() => {
-                        router.navigate({
-                            pathname: '/(tabs)/bible/verses',
-                            params: {
-                                bookId: selectedDailyVerse.bookId,
-                                chapter: selectedDailyVerse.chapter,
-                                bookName: selectedDailyVerse.book,
-                                highlightedVerse: selectedDailyVerse.verse,
-                                scrollRequestId: String(Date.now()),
-                            },
+                        navigateToBibleReference(router, {
+                            bookId: selectedDailyVerse.bookId,
+                            chapter: selectedDailyVerse.chapter,
+                            bookName: selectedDailyVerse.book,
+                            verse: selectedDailyVerse.verse,
                         });
                     }}
                     activeOpacity={0.95}
@@ -183,13 +180,10 @@ export default function Index() {
                         disabled={!lastReaded}
                         onPress={() => {
                             if (lastReaded) {
-                                router.navigate({
-                                    pathname: '/(tabs)/bible/verses',
-                                    params: {
-                                        bookId: lastReaded.bookId,
-                                        chapter: lastReaded.chapter,
-                                        bookName: lastReaded.bookName,
-                                    },
+                                navigateToBibleReference(router, {
+                                    bookId: lastReaded.bookId,
+                                    chapter: lastReaded.chapter,
+                                    bookName: lastReaded.bookName,
                                 });
                             }
                         }}

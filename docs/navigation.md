@@ -1,61 +1,38 @@
-# Navegação
+# Navegação e Referências Bíblicas
 
-O projeto utiliza uma **arquitetura de navegação híbrida**, combinando **Expo Router** (roteamento baseado em arquivos) com **React Navigation Native Stack** (declarativo).
+O projeto utiliza **Expo Router** para o layout raiz e abas inferiores, e um **Native Stack** (`createNativeStackNavigator`) para o fluxo interno da aba **Bíblia**.
 
-## Estrutura de Rotas
+## Hierarquia do Menu Bíblia
 
 ```mermaid
 flowchart LR
-    Root["RootLayout (Expo Router Stack)<br/>app/_layout.tsx"] --> Tabs["TabLayout (Expo Router Tabs)<br/>app/(tabs)/_layout.tsx"]
-    Tabs --> IndexTab["Aba: 'Bíblia'<br/>name='index' (BibleStack)"]
-    Tabs --> ExploreTab["Aba: 'Busca'<br/>name='explore' (Explore)"]
-
-    subgraph BibleStack["Native Stack (createNativeStackNavigator)"]
-        Books["Books<br/>title: 'Bíblia ACF'"]
-        Chapters["Chapters<br/>title: route.params.bookName"]
-        Verses["Verses<br/>title: '{bookName} {chapter}'"]
-        Books --> Chapters --> Verses
-    end
-
-    IndexTab --> BibleStack
-    ExploreTab --> Search["SearchScreen"]
-    Search -. "navigation.navigate('Verses', ...)<br/>(alvo fora deste navegador)" .-> Verses
+    Books["books<br/>Livros (AT / NT)"] --> Chapters["chapters<br/>Grade de capítulos"]
+    Chapters --> SelectVerse["select-verse<br/>Grade de versículos + ler do início"]
+    SelectVerse --> Verses["verses<br/>Leitura com auto-rolagem e destaque"]
 ```
 
-## Configuração das Camadas
+- **`app/(tabs)/bible/chapters.tsx`**: ao selecionar um capítulo, navega para `/(tabs)/bible/select-verse`.
+- **`app/(tabs)/bible/select-verse.tsx`**: apresenta botão para ler o capítulo desde o início e grade de 5 colunas com todos os versículos (`1..N`) do capítulo na tradução ativa.
+- **`components/bible_pages_header.tsx`**: voltar de `select-verse` ou `verses` retorna para `chapters`; voltar de `chapters` retorna para `books`.
 
-### 1. Stack Raiz — [`app/_layout.tsx`](../app/_layout.tsx)
+## Navegação Universal por Referência Bíblica
 
-- Exporta `unstable_settings = { initialRouteName: "(tabs)" }`.
-- Renderiza um `<Stack>` do `expo-router` com apenas a tela `(tabs)` (`headerShown: false`).
+Todas as navegações para a tela de leitura (`/(tabs)/bible/verses`) são centralizadas em [`utils/bibleNavigation.ts`](../utils/bibleNavigation.ts) por meio de `navigateToBibleReference(router, { bookId, chapter, bookName, verse? })`.
 
-### 2. Navegação por Abas — [`app/(tabs)/_layout.tsx`](../app/(tabs)/_layout.tsx)
+- Normaliza `bookId`, `chapter` e `verse` como inteiros positivos;
+- Gera `scrollRequestId` único (`${timestamp}-${sequence}`), garantindo que toques repetidos no mesmo versículo ou em versículos do capítulo já aberto sempre disparem a auto-rolagem e o destaque temporário;
+- É utilizado por:
+  - [`app/(tabs)/bible/select-verse.tsx`](../app/(tabs)/bible/select-verse.tsx) (seleção manual no menu Bíblia);
+  - [`app/(tabs)/bookmarks.tsx`](../app/(tabs)/bookmarks.tsx) (favoritos / versículos salvos);
+  - [`app/(tabs)/bible/search.tsx`](../app/(tabs)/bible/search.tsx) (resultados da busca);
+  - [`app/(tabs)/index.tsx`](../app/(tabs)/index.tsx) (versículo do dia e "Continuar lendo");
+  - [`app/(tabs)/bible/verses.tsx`](../app/(tabs)/bible/verses.tsx) (navegação anterior/próximo capítulo).
 
-- Renderiza `<Tabs screenOptions={{ headerShown: false }}>` do `expo-router`.
-- Abas configuradas:
+## Auto-rolagem e Destaque Temporário
 
-| `name` | Título (`options.title`) | Ícone atual (`tabBarIcon`) | Componente renderizado |
-| --- | --- | --- | --- |
-| `index` | `Bíblia` | `<Text style={{color: color}}>B</Text>` | `BibleStack` ([`app/(tabs)/index.tsx`](../app/(tabs)/index.tsx)) |
-| `explore` | `Busca` | `<Text style={{color: color}}>P</Text>` | `Explore` → `SearchScreen` ([`app/(tabs)/explore.tsx`](../app/(tabs)/explore.tsx)) |
+Implementados em [`app/(tabs)/bible/verses.tsx`](../app/(tabs)/bible/verses.tsx) e [`utils/verseScroll.ts`](../utils/verseScroll.ts):
 
-### 3. Stack da Bíblia — [`app/(tabs)/index.tsx`](../app/(tabs)/index.tsx)
-
-Instancia `const Stack = createNativeStackNavigator()` **sem tipagem genérica de parâmetros**.
-
-| Rota | Componente | Título no Header | Parâmetros esperados (`route.params`) |
-| --- | --- | --- | --- |
-| `Books` | `BooksScreen` | `'Bíblia ACF'` | Nenhum |
-| `Chapters` | `ChaptersScreen` | `route.params.bookName` | `{ bookId: number; bookName: string }` |
-| `Verses` | `VersesScreen` | `` `${route.params.bookName} ${route.params.chapter}` `` | `{ bookId: number; chapter: number; bookName: string }` |
-
-## Pontos de Atenção Identificados
-
-1. **Rotas implícitas indesejadas (`app/screens/`)**:
-   O Expo Router trata todo arquivo dentro de `app/` (exceto `_layout.tsx` e grupos `(nome)`) como uma rota acessível. Como os arquivos `BooksScreen.tsx`, `ChaptersScreen.tsx`, `SearchScreen.tsx` e `VersesScreen.tsx` residem em `app/screens/`, o roteador pode expor rotas automáticas (`/screens/BooksScreen`, etc.) não utilizadas intencionalmente.
-2. **Navegação cruzada entre abas (`SearchScreen` → `Verses`)**:
-   `SearchScreen.tsx` chama `navigation.navigate('Verses', { bookId, chapter, bookName })`, mas `'Verses'` está registrado apenas dentro do `BibleStack` da aba `index`. No React Navigation, para navegar para uma tela aninhada em outra aba, o navegador pai precisaria expor essa rota ou usar navegação aninhada explícita (`navigate('index', { screen: 'Verses', params: ... })`), ou ainda unificar tudo via Expo Router.
-3. **Ausência de tipagem de rotas no `NativeStack`**:
-   Por não definir um `ParamList` tipado (ex.: `BibleStackParamList`), o TypeScript (`tsc --noEmit`) reporta erros em `app/(tabs)/index.tsx`, `BooksScreen.tsx` e `ChaptersScreen.tsx`.
-4. **Esquema de deep linking**:
-   `app.json` define `"scheme": "thebible"` e `"typedRoutes": true`, mas não há configuração explícita de deep linking para livros/capítulos/versículos.
+- Usa `onTextLayout` para medir a posição vertical (`y`) e altura reais do versículo renderizado (funciona com qualquer tamanho de fonte, família, quebra de linha e tradução, sem `setTimeout` arbitrário);
+- Centraliza o versículo na área segura da tela e evita rolar se já estiver confortavelmente visível;
+- Aplica destaque suave compatível com os temas claro e escuro (`hexToRgba(colors.HIGHLIGHT_BG, alpha)`), que permanece por ~2 s e desaparece suavemente em ~0,9 s;
+- Descarta carregamentos/animações obsoletos em navegações consecutivas rápidas.

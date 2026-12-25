@@ -2,6 +2,7 @@ import { useAppContext } from '@/contexts/app.context';
 import { search, SEARCH_PAGE_SIZE } from '@/services/db';
 import { THEME } from '@/styles/styles';
 import { SearchResult } from '@/types/types';
+import { navigateToBibleReference } from '@/utils/bibleNavigation';
 import { useRouter } from 'expo-router';
 import { Search, XCircle } from 'lucide-react-native';
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
@@ -154,15 +155,11 @@ export default function SearchScreen() {
 
     const navigateToVerse = useCallback(
         (item: SearchResult) => {
-            router.navigate({
-                pathname: '/(tabs)/bible/verses',
-                params: {
-                    bookId: item.book_id,
-                    chapter: item.chapter,
-                    bookName: item.book_name,
-                    highlightedVerse: item.verse,
-                    scrollRequestId: String(Date.now()),
-                },
+            navigateToBibleReference(router, {
+                bookId: item.book_id,
+                chapter: item.chapter,
+                bookName: item.book_name,
+                verse: item.verse,
             });
         },
         [router]

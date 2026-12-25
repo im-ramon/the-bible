@@ -36,7 +36,7 @@ export default function BiblePagesHeader({ props }: BiblePagesHeaderProps) {
     }
 
     function handleGoBack(route: Route<string>) {
-        if (route.name === 'verses') {
+        if (route.name === 'verses' || route.name === 'select-verse') {
             goToBackChapters(route);
         } else {
             goBackToBooks();
